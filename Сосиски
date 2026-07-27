@@ -1,0 +1,225 @@
+-- Сосиски God Mode | Tower of Hell | Mobile Optimized
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+-- God Mode toggle
+local godMode = false
+
+-- Create GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "RyzenGUI"
+screenGui.Parent = Player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+-- Музыка при запуске (3-4 сек)
+local music = Instance.new("Sound")
+music.SoundId = "rbxassetid://9120393570" -- короткий луп-бит (замени на свой ID, если нужно)
+music.Volume = 0.5
+music.Parent = screenGui
+music:Play()
+task.wait(4)
+music:Stop()
+music:Destroy()
+
+-- Main Menu Frame (411dp width, rounded)
+local menu = Instance.new("Frame")
+menu.Name = "MainMenu"
+menu.Size = UDim2.new(0, 411, 0, 320) -- средняя высота
+menu.Position = UDim2.new(0.5, -205, 0.3, 0)
+menu.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+menu.BackgroundTransparency = 0.1
+menu.BorderSizePixel = 0
+menu.ClipsDescendants = true
+menu.Parent = screenGui
+
+-- Закругление (работает на мобиле через UICorner)
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = menu
+
+-- Фон ЛГБТ-флаг (радужный градиент через UIGradient)
+local grad = Instance.new("UIGradient")
+grad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255,0,0)),
+	ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255,165,0)),
+	ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255,255,0)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0,255,0)),
+	ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0,0,255)),
+	ColorSequenceKeypoint.new(0.83, Color3.fromRGB(75,0,130)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(238,130,238))
+})
+grad.Rotation = 45
+grad.Parent = menu
+
+-- Затемнение фона для читаемости
+local overlay = Instance.new("Frame")
+overlay.Size = UDim2.new(1,0,1,0)
+overlay.BackgroundColor3 = Color3.fromRGB(10,10,15)
+overlay.BackgroundTransparency = 0.55
+overlay.BorderSizePixel = 0
+overlay.Parent = menu
+
+-- Заголовок
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -60, 0, 40)
+title.Position = UDim2.new(0, 10, 0, 5)
+title.BackgroundTransparency = 1
+title.Text = "RYZEN GOD MODE"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = menu
+
+-- Крестик (закрыть)
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 35, 0, 35)
+closeBtn.Position = UDim2.new(1, -42, 0, 5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200,30,30)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+closeBtn.TextScaled = true
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = menu
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 6)
+closeCorner.Parent = closeBtn
+
+-- Кнопка God Mode (красивая)
+local godBtn = Instance.new("TextButton")
+godBtn.Size = UDim2.new(0, 200, 0, 55)
+godBtn.Position = UDim2.new(0.5, -100, 0.5, -27)
+godBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 255)
+godBtn.Text = "⚡ GOD MODE OFF"
+godBtn.TextColor3 = Color3.fromRGB(255,255,255)
+godBtn.TextScaled = true
+godBtn.Font = Enum.Font.GothamBold
+godBtn.BorderSizePixel = 0
+godBtn.Parent = menu
+local godCorner = Instance.new("UICorner")
+godCorner.CornerRadius = UDim.new(0, 10)
+godCorner.Parent = godBtn
+-- Градиент для кнопки
+local godGrad = Instance.new("UIGradient")
+godGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(0,120,255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(150,0,255))
+})
+godGrad.Parent = godBtn
+
+-- Перетаскивание (для телефона)
+local dragging = false
+local dragStartPos, dragStartMouse
+
+menu.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStartPos = menu.Position
+		dragStartMouse = input.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		local delta = input.Position - dragStartMouse
+		menu.Position = UDim2.new(dragStartPos.X.Scale, dragStartPos.X.Offset + delta.X, dragStartPos.Y.Scale, dragStartPos.Y.Offset + delta.Y)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+-- Закрытие меню
+local menuVisible = true
+local miniBar = nil
+
+closeBtn.MouseButton1Click:Connect(function()
+	menu.Visible = false
+	menuVisible = false
+	
+	-- Маленькое окошко снизу справа
+	if not miniBar then
+		miniBar = Instance.new("TextButton")
+		miniBar.Name = "MiniBar"
+		miniBar.Size = UDim2.new(0, 300, 0, 35)
+		miniBar.Position = UDim2.new(1, -310, 1, -45)
+		miniBar.BackgroundColor3 = Color3.fromRGB(20,20,30)
+		miniBar.Text = "Выключи его нахуй!"
+		miniBar.TextColor3 = Color3.fromRGB(255,200,200)
+		miniBar.TextScaled = true
+		miniBar.Font = Enum.Font.GothamBold
+		miniBar.BorderSizePixel = 0
+		miniBar.Parent = screenGui
+		local miniCorner = Instance.new("UICorner")
+		miniCorner.CornerRadius = UDim.new(0, 8)
+		miniCorner.Parent = miniBar
+		
+		-- Открыть меню по клику на мини-бар
+		miniBar.MouseButton1Click:Connect(function()
+			menu.Visible = true
+			menuVisible = true
+			miniBar:Destroy()
+			miniBar = nil
+			-- Всплывашка "Господин, вы открыли меню"
+			local notify = Instance.new("TextLabel")
+			notify.Size = UDim2.new(0, 300, 0, 40)
+			notify.Position = UDim2.new(0.5, -150, 0.3, 0)
+			notify.BackgroundColor3 = Color3.fromRGB(0,0,0)
+			notify.BackgroundTransparency = 0.3
+			notify.Text = "Господин, вы открыли меню"
+			notify.TextColor3 = Color3.fromRGB(255,255,100)
+			notify.TextScaled = true
+			notify.Font = Enum.Font.GothamBold
+			notify.Parent = screenGui
+			local nCorner = Instance.new("UICorner")
+			nCorner.CornerRadius = UDim.new(0, 8)
+			nCorner.Parent = notify
+			task.wait(1.5)
+			notify:Destroy()
+		end)
+	end
+end)
+
+-- God Mode логика
+godBtn.MouseButton1Click:Connect(function()
+	godMode = not godMode
+	if godMode then
+		godBtn.Text = "🛡️ GOD MODE ON"
+		godBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+		-- Tween анимация
+		TweenService:Create(godBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(0,255,100)}):Play()
+	else
+		godBtn.Text = "⚡ GOD MODE OFF"
+		godBtn.BackgroundColor3 = Color3.fromRGB(0, 180, 255)
+		TweenService:Create(godBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(0,180,255)}):Play()
+	end
+end)
+
+-- God Mode иммунитет (урон, падение, лава, void)
+game:GetService("RunService").Stepped:Connect(function()
+	if godMode and Character and Character:FindFirstChild("Humanoid") then
+		local hum = Character.Humanoid
+		hum.Health = hum.MaxHealth
+		-- Защита от падения/лавы (телепорт назад если падает ниже карты)
+		if Character.PrimaryPart and Character.PrimaryPart.Position.Y < -50 then
+			local root = Character.PrimaryPart
+			root.CFrame = root.CFrame + Vector3.new(0, 100, 0)
+		end
+	end
+end)
+
+-- Обновление персонажа при респе
+Player.CharacterAdded:Connect(function(newChar)
+	Character = newChar
+end)
+
+-- Оптимизация: скрываем лишние объекты при необходимости
+print("Ryzen God Mode loaded. Enjoy.")
